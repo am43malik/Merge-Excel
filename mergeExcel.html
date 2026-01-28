@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merge Excel Files</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            text-align: center;
+            color: #333;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .file-input-label:hover {
+            background-color: #f0f2ff;
+            border-color: #764ba2;
+            color: #764ba2;
+        }
+
+        .file-list {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .file-item-name {
+            flex: 1;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .file-item-size {
+            color: #999;
+            margin-left: 10px;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+        .file-count {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .file-count.warning {
+            color: #ff6b6b;
+            font-weight: 600;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+
+        #mergeBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        #mergeBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        #mergeBtn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        #clearBtn, #clearBtnExtract {
+            background-color: #6c757d;
+            margin-top: 10px;
+        }
+
+        #clearBtn:hover, #clearBtnExtract:hover {
+            background-color: #5a6268;
+        }
+
+        .tab-btn {
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+
+        .tab-content {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .progress-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .progress-bar-container {
+            background-color: #e9ecef;
+            border-radius: 8px;
+            height: 24px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.error {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            display: block;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            border: 1px solid #28a745;
+            color: #155724;
+            display: block;
+        }
+
+        .message.info {
+            background-color: #d1ecf1;
+            border: 1px solid #17a2b8;
+            color: #0c5460;
+            display: block;
+        }
+
+        .specs {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .specs-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .specs ul {
+            margin-left: 20px;
+        }
+
+        .specs li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Extract Mobile Numbers</h1>
+        <p class="subtitle">Extract all mobile numbers from Excel files</p>
+
+        <div id="messageContainer"></div>
+
+        <div class="form-group">
+            <label>Choose Operation:</label>
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="mergeTabBtn" class="tab-btn active" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 10px 20px; flex: 1; margin: 0;">Merge Files</button>
+                <button id="extractTabBtn" class="tab-btn" style="background: #6c757d; padding: 10px 20px; flex: 1; margin: 0;">Extract Mobile Numbers</button>
+            </div>
+        </div>
+
+        <!-- Merge Tab -->
+        <div id="mergeTab" class="tab-content" style="display: block;">
+            <div class="form-group">
+                <label for="excelFiles">Select Excel Files (Max 50):</label>
+                <div class="file-input-wrapper">
+                    <input 
+                        type="file" 
+                        id="excelFiles" 
+                        multiple 
+                        accept=".xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                    >
+                    <label for="excelFiles" class="file-input-label">
+                        📁 Click to select or drag & drop Excel files here
+                    </label>
+                </div>
+                <div class="file-list" id="fileList" style="display: none;"></div>
+                <div class="file-count" id="fileCount"></div>
+            </div>
+
+            <button id="mergeBtn" disabled>Merge and Download</button>
+            <button id="clearBtn">Clear</button>
+        </div>
+
+        <!-- Extract Tab -->
+        <div id="extractTab" class="tab-content" style="display: none;">
+            <div class="form-group">
+                <label for="excelFilesExtract">Select Excel Files (Max 50):</label>
+                <div class="file-input-wrapper">
+                    <input 
+                        type="file" 
+                        id="excelFilesExtract" 
+                        multiple 
+                        accept=".xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
+                    >
+                    <label for="excelFilesExtract" class="file-input-label">
+                        📁 Click to select or drag & drop Excel files here
+                    </label>
+                </div>
+                <div class="file-list" id="fileListExtract" style="display: none;"></div>
+                <div class="file-count" id="fileCountExtract"></div>
+            </div>
+
+            <button id="extractBtn" disabled>Extract Mobile Numbers</button>
+            <button id="clearBtnExtract">Clear</button>
+        </div>
+
+        <div class="progress-section" id="progressSection">
+            <div class="progress-text" id="progressText">Processing files...</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="specs">
+            <div class="specs-title">Features:</div>
+            <ul>
+                <li>✓ Support up to 50 Excel files at once</li>
+                <li>✓ Read multiple files simultaneously</li>
+                <li>✓ Automatic header handling (no duplication)</li>
+                <li>✓ Supports .xlsx and .xls formats</li>
+                <li>✓ 100% client-side processing (no server required)</li>
+                <li>✓ Maximum 50 MB per file</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- SheetJS library -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script>
+        const MAX_FILES = 50;
+        const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+        
+        // Tab switching
+        const mergeTabBtn = document.getElementById("mergeTabBtn");
+        const extractTabBtn = document.getElementById("extractTabBtn");
+        const mergeTab = document.getElementById("mergeTab");
+        const extractTab = document.getElementById("extractTab");
+
+        mergeTabBtn.addEventListener("click", () => {
+            mergeTab.style.display = "block";
+            extractTab.style.display = "none";
+            mergeTabBtn.classList.add("active");
+            extractTabBtn.classList.remove("active");
+        });
+
+        extractTabBtn.addEventListener("click", () => {
+            mergeTab.style.display = "none";
+            extractTab.style.display = "block";
+            extractTabBtn.classList.add("active");
+            mergeTabBtn.classList.remove("active");
+        });
+
+        // ===== MERGE FUNCTIONALITY =====
+        const fileInput = document.getElementById("excelFiles");
+        const mergeBtn = document.getElementById("mergeBtn");
+        const clearBtn = document.getElementById("clearBtn");
+        const fileList = document.getElementById("fileList");
+        const fileCount = document.getElementById("fileCount");
+        const messageContainer = document.getElementById("messageContainer");
+        const progressSection = document.getElementById("progressSection");
+        const progressBar = document.getElementById("progressBar");
+        const progressText = document.getElementById("progressText");
+
+        let selectedFiles = [];
+
+        // Handle file selection
+        fileInput.addEventListener("change", handleFileSelection);
+
+        // Drag and drop for merge
+        const fileInputLabel = document.querySelector(".file-input-label");
+        fileInputLabel.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            fileInputLabel.style.backgroundColor = "#f0f2ff";
+            fileInputLabel.style.borderColor = "#764ba2";
+        });
+
+        fileInputLabel.addEventListener("dragleave", () => {
+            fileInputLabel.style.backgroundColor = "#f8f9fa";
+            fileInputLabel.style.borderColor = "#667eea";
+        });
+
+        fileInputLabel.addEventListener("drop", (e) => {
+            e.preventDefault();
+            fileInputLabel.style.backgroundColor = "#f8f9fa";
+            fileInputLabel.style.borderColor = "#667eea";
+            
+            const files = Array.from(e.dataTransfer.files);
+            fileInput.files = e.dataTransfer.files;
+            handleFileSelection({ target: { files: e.dataTransfer.files } });
+        });
+
+        function handleFileSelection(e) {
+            selectedFiles = Array.from(e.target.files);
+
+            if (selectedFiles.length > MAX_FILES) {
+                showMessage(`You can only select up to ${MAX_FILES} files. Selected ${selectedFiles.length} files.`, "error");
+                selectedFiles = selectedFiles.slice(0, MAX_FILES);
+                fileInput.value = "";
+            }
+
+            // Validate file sizes
+            const invalidFiles = selectedFiles.filter(f => f.size > MAX_FILE_SIZE);
+            if (invalidFiles.length > 0) {
+                showMessage(
+                    `${invalidFiles.length} file(s) exceed the 50 MB size limit and will be skipped.`,
+                    "error"
+                );
+                selectedFiles = selectedFiles.filter(f => f.size <= MAX_FILE_SIZE);
+            }
+
+            // Validate file types
+            const validExtensions = [".xlsx", ".xls"];
+            const invalidExtensions = selectedFiles.filter(f => 
+                !validExtensions.some(ext => f.name.toLowerCase().endsWith(ext))
+            );
+            if (invalidExtensions.length > 0) {
+                showMessage(
+                    `${invalidExtensions.length} file(s) are not valid Excel files (.xlsx or .xls) and will be skipped.`,
+                    "error"
+                );
+                selectedFiles = selectedFiles.filter(f => 
+                    validExtensions.some(ext => f.name.toLowerCase().endsWith(ext))
+                );
+            }
+
+            updateFileList();
+        }
+
+        function updateFileList() {
+            fileCount.textContent = `${selectedFiles.length} file(s) selected`;
+            
+            if (selectedFiles.length > 0) {
+                if (selectedFiles.length > 10) {
+                    fileCount.classList.add("warning");
+                }
+                
+                fileList.innerHTML = selectedFiles
+                    .map((file, idx) => `
+                        <div class="file-item">
+                            <span class="file-item-name">${idx + 1}. ${file.name}</span>
+                            <span class="file-item-size">${(file.size / 1024).toFixed(1)} KB</span>
+                        </div>
+                    `)
+                    .join("");
+                fileList.style.display = "block";
+                mergeBtn.disabled = false;
+            } else {
+                fileList.style.display = "none";
+                fileCount.classList.remove("warning");
+                mergeBtn.disabled = true;
+            }
+        }
+
+        clearBtn.addEventListener("click", () => {
+            selectedFiles = [];
+            fileInput.value = "";
+            fileList.innerHTML = "";
+            fileList.style.display = "none";
+            fileCount.textContent = "";
+            fileCount.classList.remove("warning");
+            mergeBtn.disabled = true;
+            messageContainer.innerHTML = "";
+            progressSection.style.display = "none";
+        });
+
+        mergeBtn.addEventListener("click", mergeFiles);
+
+        async function mergeFiles() {
+            if (selectedFiles.length === 0) {
+                showMessage("Please select at least one Excel file.", "error");
+                return;
+            }
+
+            mergeBtn.disabled = true;
+            clearBtn.disabled = true;
+            progressSection.style.display = "block";
+            messageContainer.innerHTML = "";
+
+            try {
+                let mergedData = [];
+                let allHeaders = new Set();
+
+                // Read all files
+                const filesData = await Promise.all(
+                    selectedFiles.map((file, index) => readExcelFile(file, index))
+                );
+
+                // Process each file's data
+                filesData.forEach((fileData, index) => {
+                    if (fileData.data.length === 0) {
+                        console.warn(`File ${index + 1} (${selectedFiles[index].name}) is empty`);
+                        return;
+                    }
+
+                    // Get headers from this file
+                    const headers = Object.keys(fileData.data[0]);
+                    headers.forEach(h => allHeaders.add(h));
+
+                    mergedData = mergedData.concat(fileData.data);
+
+                    updateProgress(
+                        ((index + 1) / filesData.length) * 100,
+                        `Processed ${index + 1} of ${filesData.length} files`
+                    );
+                });
+
+                if (mergedData.length === 0) {
+                    showMessage("No data found in the selected files.", "error");
+                    resetUI();
+                    return;
+                }
+
+                // Create new workbook
+                const newWB = XLSX.utils.book_new();
+                const newWS = XLSX.utils.json_to_sheet(mergedData);
+                
+                // Auto-size columns
+                const colWidths = Array.from(allHeaders).map(header => ({
+                    wch: Math.min(20, header.length + 2)
+                }));
+                newWS["!cols"] = colWidths;
+
+                XLSX.utils.book_append_sheet(newWB, newWS, "Merged Data");
+
+                // Generate filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 10);
+                XLSX.writeFile(newWB, `merged_${timestamp}.xlsx`);
+
+                updateProgress(100, "Complete!");
+                showMessage(
+                    `✓ Successfully merged ${filesData.length} file(s) with ${mergedData.length} total rows. Downloaded as merged_${timestamp}.xlsx`,
+                    "success"
+                );
+
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    clearBtn.click();
+                }, 2000);
+
+            } catch (error) {
+                console.error("Merge error:", error);
+                showMessage(`Error during merge: ${error.message}`, "error");
+            } finally {
+                resetUI();
+            }
+        }
+
+        // ===== EXTRACT MOBILE NUMBERS FUNCTIONALITY =====
+        const fileInputExtract = document.getElementById("excelFilesExtract");
+        const extractBtn = document.getElementById("extractBtn");
+        const clearBtnExtract = document.getElementById("clearBtnExtract");
+        const fileListExtract = document.getElementById("fileListExtract");
+        const fileCountExtract = document.getElementById("fileCountExtract");
+
+        let selectedFilesExtract = [];
+
+        fileInputExtract.addEventListener("change", handleFileSelectionExtract);
+
+        // Drag and drop for extract
+        const fileInputLabels = document.querySelectorAll(".file-input-label");
+        fileInputLabels[1].addEventListener("dragover", (e) => {
+            e.preventDefault();
+            fileInputLabels[1].style.backgroundColor = "#f0f2ff";
+            fileInputLabels[1].style.borderColor = "#764ba2";
+        });
+
+        fileInputLabels[1].addEventListener("dragleave", () => {
+            fileInputLabels[1].style.backgroundColor = "#f8f9fa";
+            fileInputLabels[1].style.borderColor = "#667eea";
+        });
+
+        fileInputLabels[1].addEventListener("drop", (e) => {
+            e.preventDefault();
+            fileInputLabels[1].style.backgroundColor = "#f8f9fa";
+            fileInputLabels[1].style.borderColor = "#667eea";
+            
+            fileInputExtract.files = e.dataTransfer.files;
+            handleFileSelectionExtract({ target: { files: e.dataTransfer.files } });
+        });
+
+        function handleFileSelectionExtract(e) {
+            selectedFilesExtract = Array.from(e.target.files);
+
+            if (selectedFilesExtract.length > MAX_FILES) {
+                showMessage(`You can only select up to ${MAX_FILES} files. Selected ${selectedFilesExtract.length} files.`, "error");
+                selectedFilesExtract = selectedFilesExtract.slice(0, MAX_FILES);
+                fileInputExtract.value = "";
+            }
+
+            // Validate file sizes
+            const invalidFiles = selectedFilesExtract.filter(f => f.size > MAX_FILE_SIZE);
+            if (invalidFiles.length > 0) {
+                showMessage(
+                    `${invalidFiles.length} file(s) exceed the 50 MB size limit and will be skipped.`,
+                    "error"
+                );
+                selectedFilesExtract = selectedFilesExtract.filter(f => f.size <= MAX_FILE_SIZE);
+            }
+
+            // Validate file types
+            const validExtensions = [".xlsx", ".xls"];
+            const invalidExtensions = selectedFilesExtract.filter(f => 
+                !validExtensions.some(ext => f.name.toLowerCase().endsWith(ext))
+            );
+            if (invalidExtensions.length > 0) {
+                showMessage(
+                    `${invalidExtensions.length} file(s) are not valid Excel files (.xlsx or .xls) and will be skipped.`,
+                    "error"
+                );
+                selectedFilesExtract = selectedFilesExtract.filter(f => 
+                    validExtensions.some(ext => f.name.toLowerCase().endsWith(ext))
+                );
+            }
+
+            updateFileListExtract();
+        }
+
+        function updateFileListExtract() {
+            fileCountExtract.textContent = `${selectedFilesExtract.length} file(s) selected`;
+            
+            if (selectedFilesExtract.length > 0) {
+                if (selectedFilesExtract.length > 10) {
+                    fileCountExtract.classList.add("warning");
+                }
+                
+                fileListExtract.innerHTML = selectedFilesExtract
+                    .map((file, idx) => `
+                        <div class="file-item">
+                            <span class="file-item-name">${idx + 1}. ${file.name}</span>
+                            <span class="file-item-size">${(file.size / 1024).toFixed(1)} KB</span>
+                        </div>
+                    `)
+                    .join("");
+                fileListExtract.style.display = "block";
+                extractBtn.disabled = false;
+            } else {
+                fileListExtract.style.display = "none";
+                fileCountExtract.classList.remove("warning");
+                extractBtn.disabled = true;
+            }
+        }
+
+        clearBtnExtract.addEventListener("click", () => {
+            selectedFilesExtract = [];
+            fileInputExtract.value = "";
+            fileListExtract.innerHTML = "";
+            fileListExtract.style.display = "none";
+            fileCountExtract.textContent = "";
+            fileCountExtract.classList.remove("warning");
+            extractBtn.disabled = true;
+            messageContainer.innerHTML = "";
+            progressSection.style.display = "none";
+        });
+
+        extractBtn.addEventListener("click", extractMobileNumbers);
+
+        async function extractMobileNumbers() {
+            if (selectedFilesExtract.length === 0) {
+                showMessage("Please select at least one Excel file.", "error");
+                return;
+            }
+
+            extractBtn.disabled = true;
+            clearBtnExtract.disabled = true;
+            progressSection.style.display = "block";
+            messageContainer.innerHTML = "";
+
+            try {
+                let mobileNumbers = [];
+                const mobilePatterns = [
+                    /^[\d\s\-\+\(\)]{10,}$/, // Generic phone pattern
+                    /^[6-9]\d{9}$/, // Indian mobile (10 digits starting with 6-9)
+                    /^\+91[6-9]\d{9}$/, // Indian mobile with country code
+                ];
+
+                // Read all files
+                const filesData = await Promise.all(
+                    selectedFilesExtract.map((file, index) => readExcelFile(file, index))
+                );
+
+                // Extract mobile numbers from all files
+                filesData.forEach((fileData, fileIndex) => {
+                    if (fileData.data.length === 0) {
+                        console.warn(`File ${fileIndex + 1} is empty`);
+                        return;
+                    }
+
+                    // Check each row
+                    fileData.data.forEach((row) => {
+                        // Check all columns for mobile numbers
+                        Object.values(row).forEach(cellValue => {
+                            if (cellValue) {
+                                const cleanValue = String(cellValue).trim();
+                                // Check if it looks like a phone number
+                                if (mobilePatterns.some(pattern => pattern.test(cleanValue)) ||
+                                    cleanValue.replace(/\D/g, '').length >= 10) {
+                                    if (!mobileNumbers.includes(cleanValue)) {
+                                        mobileNumbers.push(cleanValue);
+                                    }
+                                }
+                            }
+                        });
+                    });
+
+                    updateProgress(
+                        ((fileIndex + 1) / filesData.length) * 100,
+                        `Processed ${fileIndex + 1} of ${filesData.length} files`
+                    );
+                });
+
+                if (mobileNumbers.length === 0) {
+                    showMessage("No mobile numbers found in the selected files.", "info");
+                    resetUI();
+                    return;
+                }
+
+                // Create new workbook with mobile numbers
+                const newWB = XLSX.utils.book_new();
+                const dataForSheet = mobileNumbers.map(num => ({ "Mobile Number": num }));
+                const newWS = XLSX.utils.json_to_sheet(dataForSheet);
+                
+                // Set column width
+                newWS["!cols"] = [{ wch: 20 }];
+
+                XLSX.utils.book_append_sheet(newWB, newWS, "Mobile Numbers");
+
+                // Generate filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 10);
+                XLSX.writeFile(newWB, `mobile_numbers_${timestamp}.xlsx`);
+
+                updateProgress(100, "Complete!");
+                showMessage(
+                    `✓ Successfully extracted ${mobileNumbers.length} mobile number(s) from ${filesData.length} file(s). Downloaded as mobile_numbers_${timestamp}.xlsx`,
+                    "success"
+                );
+
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    clearBtnExtract.click();
+                }, 2000);
+
+            } catch (error) {
+                console.error("Extract error:", error);
+                showMessage(`Error during extraction: ${error.message}`, "error");
+            } finally {
+                resetUI();
+            }
+        }
+
+        function readExcelFile(file, index) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+
+                reader.onload = (e) => {
+                    try {
+                        updateProgress(
+                            (index / (selectedFiles.length || selectedFilesExtract.length)) * 100,
+                            `Reading file ${index + 1}...`
+                        );
+
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: "array" });
+                        const sheetName = workbook.SheetNames[0];
+                        
+                        if (!sheetName) {
+                            reject(new Error(`No sheets found in ${file.name}`));
+                            return;
+                        }
+
+                        const sheet = XLSX.utils.sheet_to_json(
+                            workbook.Sheets[sheetName],
+                            { defval: "" }
+                        );
+
+                        resolve({
+                            filename: file.name,
+                            data: sheet
+                        });
+                    } catch (error) {
+                        reject(new Error(`Failed to read ${file.name}: ${error.message}`));
+                    }
+                };
+
+                reader.onerror = () => {
+                    reject(new Error(`Failed to read file: ${file.name}`));
+                };
+
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function updateProgress(percentage, text) {
+            progressBar.style.width = percentage + "%";
+            progressBar.textContent = Math.round(percentage) + "%";
+            progressText.textContent = text;
+        }
+
+        function resetUI() {
+            mergeBtn.disabled = selectedFiles.length === 0;
+            clearBtn.disabled = false;
+            extractBtn.disabled = selectedFilesExtract.length === 0;
+            clearBtnExtract.disabled = false;
+        }
+
+        function showMessage(text, type) {
+            messageContainer.innerHTML = `<div class="message ${type}">${text}</div>`;
+        }
+    </script>
+</body>
+</html>
